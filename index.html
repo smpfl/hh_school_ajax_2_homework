@@ -7,8 +7,85 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>Привет, мир!</h1>
-  <p>Откройте консоль браузера (F12), чтобы увидеть вывод из JavaScript.</p>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">Домашнее задание</p>
+      <h1>Drag and drop для мыши и тач-устройств</h1>
+      <p class="lead">
+        Вытягивайте новые квадраты из источника, переносите их в сетку или
+        размещайте свободно. Если отпустить элемент мимо зон, он исчезнет.
+      </p>
+    </section>
+
+    <section class="layout">
+      <article class="source-card" aria-labelledby="source-title">
+        <p class="section-kicker">Источник</p>
+        <h2 id="source-title">Отсюда создаются новые элементы</h2>
+        <p class="section-copy">
+          Нажмите и потяните карточку ниже курсором или пальцем.
+        </p>
+        <button class="source-spawner" id="source-spawner" type="button">
+          <span class="source-spawner__hint">Потяните отсюда</span>
+        </button>
+      </article>
+
+      <article class="board board--grid">
+        <p class="section-kicker">Зона 1</p>
+        <h2>Размещение по сетке</h2>
+        <div class="board__controls" aria-label="Настройки сетки">
+          <label class="control" for="grid-cell-width">
+            <span class="control__row">
+              <span class="control__label">Ширина ячейки</span>
+              <output class="control__value" id="grid-cell-width-value" for="grid-cell-width">116 px</output>
+            </span>
+            <input
+              class="control__range"
+              id="grid-cell-width"
+              name="grid-cell-width"
+              type="range"
+              min="100"
+              max="220"
+              step="4"
+              value="116"
+            >
+          </label>
+
+          <label class="control" for="grid-cell-height">
+            <span class="control__row">
+              <span class="control__label">Высота ячейки</span>
+              <output class="control__value" id="grid-cell-height-value" for="grid-cell-height">116 px</output>
+            </span>
+            <input
+              class="control__range"
+              id="grid-cell-height"
+              name="grid-cell-height"
+              type="range"
+              min="100"
+              max="220"
+              step="4"
+              value="116"
+            >
+          </label>
+        </div>
+        <p class="board__hint">Квадраты остаются 100×100 px, меняется только шаг привязки к сетке.</p>
+        <div
+          class="zone zone--grid"
+          data-zone="grid"
+          data-empty-label="Перетащите квадрат сюда, и он встанет по сетке."
+        ></div>
+      </article>
+
+      <article class="board board--free">
+        <p class="section-kicker">Зона 2</p>
+        <h2>Свободное размещение</h2>
+        <div
+          class="zone zone--free"
+          data-zone="free"
+          data-empty-label="Перетащите квадрат сюда, и он сохранит точное положение."
+        ></div>
+      </article>
+    </section>
+  </main>
 
   <script src="js/main.js"></script>
 </body>
