@@ -1,17 +1,16 @@
 :root {
   --color-bg: hsl(210 20% 97%);
   --color-surface: hsl(0 0% 100%);
-  --color-surface-muted: hsl(210 20% 98%);
+  --color-surface-muted: hsl(210 25% 98%);
   --color-ink: hsl(215 25% 18%);
   --color-muted: hsl(215 12% 42%);
   --color-line: hsl(215 18% 84%);
   --color-line-strong: hsl(215 18% 72%);
   --color-grid-line: hsl(215 18% 88%);
-  --color-grid-dot: hsl(215 18% 78%);
+  --color-grid-dot: hsl(215 16% 78%);
   --color-empty: hsl(215 10% 55%);
   --color-accent: hsl(211 72% 46%);
-  --color-accent-soft: hsl(211 72% 96%);
-  --color-accent-strong: hsl(211 72% 38%);
+  --color-accent-soft: hsl(211 72% 97%);
   --color-zone-active: hsl(211 72% 98%);
   --color-shadow: hsl(215 30% 20% / 0.06);
   --color-tile-shadow: hsl(215 30% 20% / 0.14);
@@ -207,7 +206,7 @@ select {
 }
 
 .control__value {
-  color: var(--color-accent-strong);
+  color: var(--color-accent);
   font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

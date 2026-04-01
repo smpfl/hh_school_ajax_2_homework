@@ -5,9 +5,17 @@ const TILE_SIZE = 100;
 const sourceSpawner = document.querySelector('#source-spawner');
 const gridZone = document.querySelector('[data-zone="grid"]');
 const freeZone = document.querySelector('[data-zone="free"]');
+const gridCellWidthInput = document.querySelector('#grid-cell-width');
+const gridCellHeightInput = document.querySelector('#grid-cell-height');
+const gridCellWidthValue = document.querySelector('#grid-cell-width-value');
+const gridCellHeightValue = document.querySelector('#grid-cell-height-value');
 
 const state = {
   drag: null,
+  grid: {
+    cellWidth: TILE_SIZE + 16,
+    cellHeight: TILE_SIZE + 16,
+  },
 };
 
 sourceSpawner.addEventListener('pointerdown', handleSourcePointerDown);
@@ -16,6 +24,10 @@ document.addEventListener('pointermove', handlePointerMove);
 document.addEventListener('pointerup', handlePointerUp);
 document.addEventListener('pointercancel', handlePointerCancel);
 window.addEventListener('resize', clampPositionedTiles);
+gridCellWidthInput.addEventListener('input', handleGridSettingsInput);
+gridCellHeightInput.addEventListener('input', handleGridSettingsInput);
+
+initializeGridControls();
 
 function handleSourcePointerDown(event) {
   if (!isPrimaryPointer(event)) {
@@ -74,6 +86,36 @@ function handlePointerCancel(event) {
   finishDrag(event.pointerId);
 }
 
+function initializeGridControls() {
+  const { cellWidth, cellHeight } = readGridSettings();
+
+  state.grid.cellWidth = cellWidth;
+  state.grid.cellHeight = cellHeight;
+  applyGridSettings();
+  gridCellWidthInput.value = String(cellWidth);
+  gridCellHeightInput.value = String(cellHeight);
+  updateGridControlValues(cellWidth, cellHeight);
+}
+
+function handleGridSettingsInput() {
+  state.grid.cellWidth = Math.max(TILE_SIZE, Number(gridCellWidthInput.value));
+  state.grid.cellHeight = Math.max(TILE_SIZE, Number(gridCellHeightInput.value));
+
+  applyGridSettings();
+  updateGridControlValues(state.grid.cellWidth, state.grid.cellHeight);
+  clampGridTiles();
+}
+
+function updateGridControlValues(cellWidth, cellHeight) {
+  const widthText = `${cellWidth} px`;
+  const heightText = `${cellHeight} px`;
+
+  gridCellWidthValue.value = widthText;
+  gridCellHeightValue.value = heightText;
+  gridCellWidthValue.textContent = widthText;
+  gridCellHeightValue.textContent = heightText;
+}
+
 function beginDrag(event, tile, referenceRect) {
   if (state.drag) {
     return;
@@ -85,8 +127,10 @@ function beginDrag(event, tile, referenceRect) {
   const offsetX = clamp(event.clientX - referenceRect.left, 0, TILE_SIZE);
   const offsetY = clamp(event.clientY - referenceRect.top, 0, TILE_SIZE);
 
+  tile.style.position = 'fixed';
+  tile.style.left = `${Math.round(referenceRect.left)}px`;
+  tile.style.top = `${Math.round(referenceRect.top)}px`;
   document.body.append(tile);
-
   tile.classList.add('tile--dragging');
 
   state.drag = {
@@ -126,6 +170,7 @@ function finishDrag(pointerId) {
     try {
       captureElement.releasePointerCapture(pointerId);
     } catch (error) {
+      // Ignore browsers that never captured this pointer.
     }
   }
 
@@ -210,38 +255,37 @@ function zoneFromPoint(clientX, clientY) {
 function getSnappedGridPosition(zone, clientX, clientY, offsetX, offsetY) {
   const metrics = getZoneMetrics(zone);
   const rect = zone.getBoundingClientRect();
-  const stepX = TILE_SIZE + metrics.columnGap;
-  const stepY = TILE_SIZE + metrics.rowGap;
-  const rawLeft = clientX - rect.left - offsetX;
-  const rawTop = clientY - rect.top - offsetY;
+  const { insetX, insetY } = getGridTileInset(metrics);
+  const rawLeft = clientX - rect.left - offsetX - insetX;
+  const rawTop = clientY - rect.top - offsetY - insetY;
   const maxLeft = getAlignedMax(
-    zone.clientWidth - metrics.paddingRight - TILE_SIZE,
+    zone.clientWidth - metrics.paddingRight - metrics.cellWidth,
     metrics.paddingLeft,
-    stepX
+    metrics.cellWidth
   );
   const maxTop = getAlignedMax(
-    zone.clientHeight - metrics.paddingBottom - TILE_SIZE,
+    zone.clientHeight - metrics.paddingBottom - metrics.cellHeight,
     metrics.paddingTop,
-    stepY
+    metrics.cellHeight
   );
 
   return {
-    left: snapToStep(rawLeft, metrics.paddingLeft, maxLeft, stepX),
-    top: snapToStep(rawTop, metrics.paddingTop, maxTop, stepY),
+    left: snapToStep(rawLeft, metrics.paddingLeft, maxLeft, metrics.cellWidth) + insetX,
+    top: snapToStep(rawTop, metrics.paddingTop, maxTop, metrics.cellHeight) + insetY,
   };
 }
 
 function getZoneMetrics(zone) {
   const styles = getComputedStyle(zone);
-  const gridGap = parseFloat(styles.getPropertyValue('--grid-gap')) || 0;
+  const defaults = readGridSettings(styles);
 
   return {
     paddingLeft: parseFloat(styles.paddingLeft) || 0,
     paddingRight: parseFloat(styles.paddingRight) || 0,
     paddingTop: parseFloat(styles.paddingTop) || 0,
     paddingBottom: parseFloat(styles.paddingBottom) || 0,
-    columnGap: gridGap,
-    rowGap: gridGap,
+    cellWidth: zone === gridZone ? state.grid.cellWidth : defaults.cellWidth,
+    cellHeight: zone === gridZone ? state.grid.cellHeight : defaults.cellHeight,
   };
 }
 
@@ -265,25 +309,32 @@ function clampFreeTiles() {
 
 function clampGridTiles() {
   const metrics = getZoneMetrics(gridZone);
-  const stepX = TILE_SIZE + metrics.columnGap;
-  const stepY = TILE_SIZE + metrics.rowGap;
+  const { insetX, insetY } = getGridTileInset(metrics);
   const maxLeft = getAlignedMax(
-    gridZone.clientWidth - metrics.paddingRight - TILE_SIZE,
+    gridZone.clientWidth - metrics.paddingRight - metrics.cellWidth,
     metrics.paddingLeft,
-    stepX
+    metrics.cellWidth
   );
   const maxTop = getAlignedMax(
-    gridZone.clientHeight - metrics.paddingBottom - TILE_SIZE,
+    gridZone.clientHeight - metrics.paddingBottom - metrics.cellHeight,
     metrics.paddingTop,
-    stepY
+    metrics.cellHeight
   );
 
   gridZone.querySelectorAll('.tile').forEach((tile) => {
-    const left = parseFloat(tile.style.left) || metrics.paddingLeft;
-    const top = parseFloat(tile.style.top) || metrics.paddingTop;
+    const currentLeft = parseFloat(tile.style.left);
+    const currentTop = parseFloat(tile.style.top);
+    const left =
+      (Number.isFinite(currentLeft) ? currentLeft : metrics.paddingLeft + insetX) - insetX;
+    const top =
+      (Number.isFinite(currentTop) ? currentTop : metrics.paddingTop + insetY) - insetY;
 
-    tile.style.left = `${snapToStep(left, metrics.paddingLeft, maxLeft, stepX)}px`;
-    tile.style.top = `${snapToStep(top, metrics.paddingTop, maxTop, stepY)}px`;
+    tile.style.left = `${
+      snapToStep(left, metrics.paddingLeft, maxLeft, metrics.cellWidth) + insetX
+    }px`;
+    tile.style.top = `${
+      snapToStep(top, metrics.paddingTop, maxTop, metrics.cellHeight) + insetY
+    }px`;
   });
 }
 
@@ -299,10 +350,12 @@ function createTile() {
 
 function getSourcePreviewRect() {
   const rect = sourceSpawner.getBoundingClientRect();
+  const styles = getComputedStyle(sourceSpawner);
+  const offset = parseFloat(styles.getPropertyValue('--source-preview-offset')) || 28;
 
   return {
-    left: rect.left + 28,
-    top: rect.top + 28,
+    left: rect.left + offset,
+    top: rect.top + offset,
   };
 }
 
@@ -332,6 +385,31 @@ function getCaptureElement(event) {
   }
 
   return null;
+}
+
+function applyGridSettings() {
+  gridZone.style.setProperty('--grid-cell-width', `${state.grid.cellWidth}px`);
+  gridZone.style.setProperty('--grid-cell-height', `${state.grid.cellHeight}px`);
+}
+
+function readGridSettings(styleSource = getComputedStyle(gridZone)) {
+  return {
+    cellWidth: Math.max(
+      TILE_SIZE,
+      parseFloat(styleSource.getPropertyValue('--grid-cell-width')) || TILE_SIZE
+    ),
+    cellHeight: Math.max(
+      TILE_SIZE,
+      parseFloat(styleSource.getPropertyValue('--grid-cell-height')) || TILE_SIZE
+    ),
+  };
+}
+
+function getGridTileInset(metrics) {
+  return {
+    insetX: Math.max((metrics.cellWidth - TILE_SIZE) / 2, 0),
+    insetY: Math.max((metrics.cellHeight - TILE_SIZE) / 2, 0),
+  };
 }
 
 function clamp(value, min, max) {
